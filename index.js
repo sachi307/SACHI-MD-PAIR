@@ -8,6 +8,10 @@ const app = express();
 app.use(express.json());
 app.use(express.static('public'));
 
+// sessions folder eka hadanawa - naththan QR / Pair wada karanne na
+const sessionsDir = path.join(__dirname, 'sessions');
+if (!fs.existsSync(sessionsDir)) fs.mkdirSync(sessionsDir, { recursive: true });
+
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -39,34 +43,62 @@ app.post('/pair', async (req, res) => {
         }
         sock.ev.on('connection.update', async (update) => {
             if (update.connection === 'open') {
+                console.log('Pair Connected: ' + number);
                 setTimeout(() => { try { sock.end(); } catch(e){} }, 2000);
             }
         });
-    } catch (e) { res.json({ error: e.message }); }
+    } catch (e) {
+        console.log('Pair Error:', e);
+        res.json({ error: e.message });
+    }
 });
 
-// QR CODE
+// QR CODE - FIXED
 app.get('/qr', async (req, res) => {
-    const sessionPath = path.join(__dirname, 'sessions', 'sachi_qr_' + Date.now());
+    const sessionPath = path.join(sessionsDir, 'sachi_qr_' + Date.now());
+    console.log('QR request received');
     try {
         const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
         const { version } = await fetchLatestBaileysVersion();
         const sock = makeWASocket({
-            version, auth: state, printQRInTerminal: false,
+            version, auth: state, printQRInTerminal: true,
             browser: ['SACHI-MD', 'Chrome', '1.0'],
         });
         sock.ev.on('creds.update', saveCreds);
+
+        let sent = false;
+        const timeout = setTimeout(() => {
+            if (!sent) {
+                sent = true;
+                res.json({ error: 'QR timeout - aye try karapan' });
+                try { sock.end(); } catch(e){}
+            }
+        }, 20000);
+
         sock.ev.on('connection.update', async (update) => {
+            console.log('Connection update:', update);
             const { qr, connection } = update;
-            if (qr) {
+            if (qr && !sent) {
+                sent = true;
+                clearTimeout(timeout);
                 const qrImage = await QRCode.toDataURL(qr);
                 res.json({ qr: qrImage });
             }
             if (connection === 'open') {
+                clearTimeout(timeout);
+                console.log('QR Connected!');
                 setTimeout(() => { try { sock.end(); } catch(e){} }, 2000);
             }
+            if (connection === 'close' && !sent) {
+                sent = true;
+                clearTimeout(timeout);
+                res.json({ error: 'Connection close una - aye try karapan' });
+            }
         });
-    } catch (e) { res.json({ error: e.message }); }
+    } catch (e) {
+        console.log('QR Error:', e);
+        res.json({ error: e.message });
+    }
 });
 
 const PORT = process.env.PORT || 3000;
