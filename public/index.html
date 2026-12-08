@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SACHI-M PAIR CODE</title>
+<style>
+body{background:#0b141a;color:#fff;font-family:sans-serif;text-align:center;padding:20px}
+.box{background:#111b21;padding:20px;border-radius:15px;max-width:400px;margin:auto}
+input{width:90%;padding:12px;border-radius:10px;border:none;margin:10px 0;font-size:16px}
+button{background:#25D366;color:#000;padding:12px 25px;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;width:95%}
+#code{font-size:35px;letter-spacing:5px;color:#25D366;margin:20px 0;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>🔥 SACHI-M PAIR CODE</h2>
+<p>Number eka dapan - 94 ekka</p>
+<input id="num" placeholder="947xxxxxxxx" />
+<br>
+<button onclick="getCode()">GET PAIR CODE</button>
+<div id="code"></div>
+<p id="msg" style="color:#aaa;font-size:13px"></p>
+<p style="font-size:12px;color:#888">Code eka ena gamanma WhatsApp > Linked Devices > Link with phone number > Code eka gahapan. Second 30 athulatha!</p>
+</div>
+<script>
+async function getCode(){
+  let n = document.getElementById('num').value;
+  document.getElementById('msg').innerText = 'Loading... Tikak inna...';
+  let r = await fetch('/pair?number='+n);
+  let d = await r.json();
+  if(d.code){ document.getElementById('code').innerText = d.code; document.getElementById('msg').innerText = 'Danma WhatsApp eke gahapan!'; }
+  else { document.getElementById('msg').innerText = d.error || 'Error'; }
+}
+</script>
+</body>
+</html>
